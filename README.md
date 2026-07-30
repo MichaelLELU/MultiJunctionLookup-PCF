@@ -1,3 +1,4 @@
+
 ![PCF](https://img.shields.io/badge/Power%20Apps-PCF-blue)
 ![Dataverse](https://img.shields.io/badge/Dataverse-Compatible-success)
 ![React](https://img.shields.io/badge/React-19-61DAFB)
@@ -5,6 +6,7 @@
 ![MIT License](https://img.shields.io/badge/License-MIT-green)
 ![GitHub stars](https://img.shields.io/github/stars/USER/REPOSITORY?style=social)
 
+<img width="975" height="666" alt="MultiJunctionLookup_demo" src="https://github.com/user-attachments/assets/0a22be8f-9c87-4050-81e6-37fae3cdc9a1" />
 
 # Multi Junction Lookup PCF
 
