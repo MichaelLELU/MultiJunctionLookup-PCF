@@ -4,6 +4,16 @@ on:
   push:
     branches:
       - master
+    paths-ignore:
+      - "README.md"
+      - "CHANGELOG.md"
+      - "LICENSE"
+      - "docs/**"
+      - "assets/**"
+      - "**/*.png"
+      - "**/*.jpg"
+      - "**/*.jpeg"
+      - "**/*.gif"
 
 permissions:
   contents: write
@@ -53,7 +63,8 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
           "tag=$tag" >> $env:GITHUB_OUTPUT
 
-      - name: Check that the release does not already exist
+      - name: Check whether the release already exists
+        id: release_check
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -62,21 +73,31 @@ jobs:
           gh release view "$env:RELEASE_TAG" 2>$null
 
           if ($LASTEXITCODE -eq 0) {
-            throw "Release $env:RELEASE_TAG already exists. Increase the version before merging into master."
+            Write-Host "Release $env:RELEASE_TAG already exists."
+            Write-Host "Build and publication will be skipped."
+            "exists=true" >> $env:GITHUB_OUTPUT
+          }
+          else {
+            Write-Host "Release $env:RELEASE_TAG does not exist."
+            "exists=false" >> $env:GITHUB_OUTPUT
           }
 
           exit 0
 
       - name: Install dependencies
+        if: steps.release_check.outputs.exists == 'false'
         run: npm ci
 
       - name: Build PCF
+        if: steps.release_check.outputs.exists == 'false'
         run: npm run build
 
       - name: Build Dataverse solutions
+        if: steps.release_check.outputs.exists == 'false'
         run: dotnet build solution/MultiLookupParty.cdsproj --configuration Release
 
       - name: Verify generated solutions
+        if: steps.release_check.outputs.exists == 'false'
         shell: pwsh
         run: |
           $managed = "solution/bin/Release/MultiLookupParty_managed.zip"
@@ -97,6 +118,7 @@ jobs:
           Write-Host $unmanaged
 
       - name: Prepare release assets
+        if: steps.release_check.outputs.exists == 'false'
         shell: pwsh
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
@@ -122,6 +144,7 @@ jobs:
             }
 
       - name: Upload workflow artifacts
+        if: steps.release_check.outputs.exists == 'false'
         uses: actions/upload-artifact@v4
         with:
           name: MultiJunctionLookup-${{ steps.version.outputs.version }}
@@ -129,7 +152,28 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Check whether Git tag already exists
+        if: steps.release_check.outputs.exists == 'false'
+        id: tag_check
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git fetch --tags
+
+          $existingTag = git tag --list "$env:RELEASE_TAG"
+
+          if ([string]::IsNullOrWhiteSpace($existingTag)) {
+            Write-Host "Tag $env:RELEASE_TAG does not exist."
+            "exists=false" >> $env:GITHUB_OUTPUT
+          }
+          else {
+            Write-Host "Tag $env:RELEASE_TAG already exists."
+            "exists=true" >> $env:GITHUB_OUTPUT
+          }
+
       - name: Create Git tag
+        if: steps.release_check.outputs.exists == 'false' && steps.tag_check.outputs.exists == 'false'
         shell: pwsh
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
@@ -144,6 +188,7 @@ jobs:
           git push origin "$env:RELEASE_TAG"
 
       - name: Create GitHub Release
+        if: steps.release_check.outputs.exists == 'false'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -184,3 +229,12 @@ jobs:
             --title "Multi Junction Lookup PCF $env:RELEASE_TAG" `
             --notes-file "release-notes.md" `
             --latest
+
+      - name: Release already exists
+        if: steps.release_check.outputs.exists == 'true'
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          Write-Host "Release $env:RELEASE_TAG already exists."
+          Write-Host "No new build or release was created."
