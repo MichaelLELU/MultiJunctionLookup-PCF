@@ -1,5 +1,5 @@
 export const getLookupValueColumn = (lookupColumn: string): string =>
-    `_${lookupColumn}_value`;
+    `_${lookupColumn.toLowerCase()}_value`;
 
 export const getFormattedValueColumn = (columnName: string): string =>
     `${columnName}@OData.Community.Display.V1.FormattedValue`;
