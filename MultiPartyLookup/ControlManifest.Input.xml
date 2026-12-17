@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <manifest>
-  <control namespace="CommunityPCF" constructor="MultiJunctionLookup" version="1.0.1" display-name-key="Multi Junction Lookup" description-key="Generic multi-table lookup backed by a Dataverse junction table" control-type="standard">
+  <control namespace="CommunityPCF" constructor="MultiJunctionLookup" version="1.0.2" display-name-key="Multi Junction Lookup" description-key="Generic multi-table lookup backed by a Dataverse junction table" control-type="standard">
     <external-service-usage enabled="false" />
 
     <property name="value" display-name-key="Pending value" description-key="Bound text field used to preserve selections before the parent record is first saved" of-type="SingleLine.Text" usage="bound" required="true" />
